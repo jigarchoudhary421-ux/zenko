@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLayout(layout) {
+      return layout is string && layout.size() <= 20 && layout in ['cornell', 'lined', 'dotgrid', 'graph', 'blank'];
+    }
+
+    function isValidInkStyle(inkStyle) {
+      return inkStyle is string && inkStyle.size() <= 24 && inkStyle in ['fountain-blue', 'graphite', 'sepia', 'forest'];
+    }
+
+    function isValidPaperTone(paperTone) {
+      return paperTone is string && paperTone.size() <= 24 && paperTone in ['ivory', 'cream', 'legal-yellow', 'blueprint'];
+    }
+
+    function isValidFontStyle(fontStyle) {
+      return fontStyle is string && fontStyle.size() <= 32 && fontStyle in ['caveat', 'kalam', 'patrick-hand', 'indie-flower', 'shadows-into-light', 'architects-daughter'];
+    }
+
+    function isValidFolderColor(color) {
+      return color is string && color.size() <= 20 && color in ['slate', 'indigo', 'emerald', 'amber', 'rose'];
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'defaultLayout', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'defaultLayout', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isValidLayout(data.defaultLayout)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Folder
+    function isValidFolder(data, userId, folderId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'parentId', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'parentId', 'color', 'createdAt', 'updatedAt'])
+        && data.id == folderId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidId(data.parentId)
+        && isValidFolderColor(data.color)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Notebook
+    function isValidNotebook(data, userId, notebookId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'folderId', 'title', 'sourceFileName', 'pageCount',
+          'layout', 'inkStyle', 'paperTone', 'fontStyle',
+          'summary', 'plainEnglishSummary', 'keyTakeaways', 'sections', 'concepts', 'annotations',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'folderId', 'title', 'sourceFileName', 'pageCount',
+          'layout', 'inkStyle', 'paperTone', 'fontStyle',
+          'summary', 'plainEnglishSummary', 'keyTakeaways', 'sections', 'concepts', 'annotations',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == notebookId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.folderId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200
+        && data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500
+        && isValidLayout(data.layout)
+        && isValidInkStyle(data.inkStyle)
+        && isValidPaperTone(data.paperTone)
+        && isValidFontStyle(data.fontStyle)
+        && data.summary is string && data.summary.size() <= 6000
+        && data.plainEnglishSummary is string && data.plainEnglishSummary.size() <= 6000
+        && data.keyTakeaways is list && data.keyTakeaways.size() <= 15
+        && (data.keyTakeaways.size() == 0 || (data.keyTakeaways[0] is string && data.keyTakeaways[0].size() <= 400))
+        && data.sections is list && data.sections.size() <= 40
+        && (data.sections.size() == 0 || data.sections[0] is map)
+        && data.concepts is list && data.concepts.size() <= 25
+        && (data.concepts.size() == 0 || data.concepts[0] is map)
+        && data.annotations is list && data.annotations.size() <= 50
+        && (data.annotations.size() == 0 || data.annotations[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profile (PII Isolation)
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultLayout', 'email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwner(userId);
+    }
+
+    // Organized Folders
+    match /users/{userId}/folders/{folderId} {
+      allow get: if isValidId(userId) && isValidId(folderId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) && isValidId(folderId) && isVerifiedUser() && isOwner(userId)
+        && isValidFolder(incoming(), userId, folderId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().parentId == 'root'
+          || exists(/databases/$(database)/documents/users/$(userId)/folders/$(incoming().parentId))
+        );
+
+      allow update: if isValidId(userId) && isValidId(folderId) && isVerifiedUser() && isOwner(userId)
+        && isValidFolder(incoming(), userId, folderId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().parentId == 'root'
+          || (incoming().parentId != folderId && exists(/databases/$(database)/documents/users/$(userId)/folders/$(incoming().parentId)))
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'parentId', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isValidId(folderId) && isVerifiedUser() && isOwner(userId);
+    }
+
+    // Handwritten Notebooks
+    match /users/{userId}/notebooks/{notebookId} {
+      allow get: if isValidId(userId) && isValidId(notebookId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isValidId(userId) && isValidId(notebookId) && isVerifiedUser() && isOwner(userId)
+        && isValidNotebook(incoming(), userId, notebookId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          incoming().folderId == 'root'
+          || exists(/databases/$(database)/documents/users/$(userId)/folders/$(incoming().folderId))
+        );
+
+      allow update: if isValidId(userId) && isValidId(notebookId) && isVerifiedUser() && isOwner(userId)
+        && isValidNotebook(incoming(), userId, notebookId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().sourceFileName == existing().sourceFileName
+        && incoming().pageCount == existing().pageCount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Style and Layout change
+          incoming().diff(existing()).affectedKeys().hasOnly(['layout', 'inkStyle', 'paperTone', 'fontStyle', 'updatedAt'])
+          || (
+            // Action: Organize / Rename / Move to folder
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folderId', 'updatedAt'])
+            && (
+              incoming().folderId == 'root'
+              || exists(/databases/$(database)/documents/users/$(userId)/folders/$(incoming().folderId))
+            )
+          )
+          || (
+            // Action: Edit notes, annotations, or AI explanations
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'summary', 'plainEnglishSummary', 'keyTakeaways', 'sections', 'concepts', 'annotations', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isValidId(notebookId) && isVerifiedUser() && isOwner(userId);
+    }
+  }
+}

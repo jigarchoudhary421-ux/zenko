@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f7f8fa;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-hand-caveat {
+  font-family: 'Caveat', cursive;
+}
+
+.font-hand-kalam {
+  font-family: 'Kalam', cursive;
+}
+
+.font-hand-patrick {
+  font-family: 'Patrick Hand', cursive;
+}
+
+.font-hand-indie {
+  font-family: 'Indie Flower', cursive;
+}
+
+.font-hand-shadows {
+  font-family: 'Shadows Into Light', cursive;
+}
+
+.font-hand-architects {
+  font-family: 'Architects Daughter', cursive;
+}
+
+/* Notebook paper surface patterns */
+.paper-lined {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    var(--rule-color, rgba(148, 163, 184, 0.34)) 31px,
+    var(--rule-color, rgba(148, 163, 184, 0.34)) 32px
+  );
+  background-size: 100% 32px;
+}
+
+.paper-dotgrid {
+  background-image: radial-gradient(
+    var(--dot-color, rgba(100, 116, 139, 0.35)) 1.15px,
+    transparent 1.15px
+  );
+  background-size: 22px 22px;
+}
+
+.paper-graph {
+  background-image:
+    linear-gradient(to right, var(--grid-color, rgba(148, 163, 184, 0.24)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color, rgba(148, 163, 184, 0.24)) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.paper-cornell-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    var(--rule-color, rgba(148, 163, 184, 0.3)) 31px,
+    var(--rule-color, rgba(148, 163, 184, 0.3)) 32px
+  );
+  background-size: 100% 32px;
+}
+
+/* Print / Export to PDF cleanly */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-canvas-only {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

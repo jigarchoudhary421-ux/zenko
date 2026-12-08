@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings and preferences stored under user private path.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "defaultLayout": {
+          "type": "string",
+          "enum": ["cornell", "lined", "dotgrid", "graph", "blank"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "defaultLayout", "createdAt", "updatedAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "Hierarchical folder for organizing handwritten notebooks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "parentId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "color": {
+          "type": "string",
+          "enum": ["slate", "indigo", "emerald", "amber", "rose"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "parentId", "color", "createdAt", "updatedAt"]
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "Converted handwritten notebook generated from an uploaded PDF with AI summaries and concept explanations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "folderId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "sourceFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["cornell", "lined", "dotgrid", "graph", "blank"],
+          "maxLength": 20
+        },
+        "inkStyle": {
+          "type": "string",
+          "enum": ["fountain-blue", "graphite", "sepia", "forest"],
+          "maxLength": 24
+        },
+        "paperTone": {
+          "type": "string",
+          "enum": ["ivory", "cream", "legal-yellow", "blueprint"],
+          "maxLength": 24
+        },
+        "fontStyle": {
+          "type": "string",
+          "enum": ["caveat", "kalam", "patrick-hand", "indie-flower", "shadows-into-light", "architects-daughter"],
+          "maxLength": 32
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "plainEnglishSummary": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "keyTakeaways": {
+          "type": "array"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "concepts": {
+          "type": "array"
+        },
+        "annotations": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "folderId",
+        "title",
+        "sourceFileName",
+        "pageCount",
+        "layout",
+        "inkStyle",
+        "paperTone",
+        "fontStyle",
+        "summary",
+        "plainEnglishSummary",
+        "keyTakeaways",
+        "sections",
+        "concepts",
+        "annotations",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and default notebook layout preferences."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "User-owned organized folders for handwritten notebooks."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/Notebook" },
+      "description": "User-owned converted handwritten notebooks with layouts, concepts, and AI explanations."
+    }
+  }
+}

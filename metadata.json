@@ -1,0 +1,8 @@
+{
+  "name": "FolioInk",
+  "description": "Convert PDFs into handwritten notes across notebook layouts with cloud-synced folders and plain-language AI explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
